@@ -20,7 +20,11 @@
   .label .live { background:var(--red); color:#fff; padding:2px 12px; border-radius:4px; font-weight:600; }
   .label .dot { display:inline-block; width:.6em; height:.6em; border-radius:50%; background:#666; margin-right:.4em; }
   .label .dot.on { background:#3c3; }
-  #lines { flex:1; display:flex; flex-direction:column; justify-content:flex-end; padding:0 3vw 3vh; gap:2.2vh; text-align:var(--align); }
+  /* min-height:0 + overflow:hidden keep the caption area inside the screen (a flex item otherwise grows to its
+     text and the newest line, at the bottom, runs off the screen); fit() then drops older lines that do not fit. */
+  #lines { flex:1; min-height:0; overflow:hidden; display:flex; flex-direction:column; justify-content:flex-end;
+           padding:0 3vw 4vh; gap:2.2vh; text-align:var(--align); }
+  .cap { flex:none; }
   .cap .en { font-size:calc(3.3vw * var(--scale));  /* Thai letters look larger than Latin at the same size; this makes English look ~70% of Thai */ color:var(--fg-en); line-height:1.3; }
   .cap .th { font-size:calc(4.2vw * var(--scale)); font-weight:600; line-height:1.35; }
   .cap.old { opacity:.45; }
@@ -85,7 +89,21 @@ function render() {
     const en = live.lang === 'th' ? live.tr : live.src;
     lines.append(showOrig ? cap(en, big, 'interim') : cap('', big, 'interim'));
   }
+  fit();
 }
+// Never cut the newest line: drop the oldest lines that do not fit; if the newest alone is still too tall
+// (a very long sentence), make its text smaller, down to 40%; past that its start is cut, never its end.
+function fit() {
+  // Lines are pushed to the bottom, so too much text spills over the top edge (scrollHeight does not count that).
+  const over = () => !!lines.firstElementChild && lines.firstElementChild.getBoundingClientRect().top < lines.getBoundingClientRect().top - 1;
+  while (over() && lines.children.length > 1) lines.firstElementChild.remove();
+  const last = lines.lastElementChild;
+  const size = parseFloat(q.get('size') || '1') || 1;   // text sizes are calc(… * var(--scale))
+  for (let k = 19; last && over() && k >= 8; k--) last.style.setProperty('--scale', String(size * k / 20));   // 95% … 40%
+}
+window.addEventListener('resize', render);
+document.addEventListener('fullscreenchange', render);
+if (document.fonts) document.fonts.ready.then(render);   // the Thai web font changes line heights once loaded
 function connect() {
   const ws = new WebSocket(`ws://${location.host}/ws/events`);
   ws.onopen = () => document.getElementById('dot').classList.add('on');
