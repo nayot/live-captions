@@ -73,3 +73,9 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
   (timed to the recording position, so gaps from reconnects stay aligned). Download links on the control page
   (`/api/transcript.txt|srt`, local only). Unit-tested; **live run pending** (this workstation's `.env` was found
   reset to the template at 15:54, no keys — keys are in Bitwarden item `live-caption`).
+- 30.11.2026 — Glossary upload on the control page (**4. Glossary**, `/api/glossary`, local only): a YAML file with
+  `phrases:`/`keep:` is checked (≤ 256 KB, ≤ 2000 terms each, ≤ 100 characters a term), saved as the git-ignored
+  `config/glossary.local.yaml` (previous one → `glossary.prev.local.yaml`), and the engines are rebuilt: translation
+  at once, speech from the next Start. **Priority changed:** the local/uploaded glossary now comes **before** the base
+  list, so the speech-hint cap (AssemblyAI 100) keeps the event's terms. Download and Remove too. Unit-tested
+  (stub engines); **not yet tried on the captions laptop.** For the DCI glossary (kept out of this public repo).

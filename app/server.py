@@ -10,7 +10,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from .config import Settings
+from .config import Glossary, Settings
 from .engines.stub import StubStt, StubTranslator
 from .engines.base import SttResult
 from .pipeline import Pipeline
@@ -29,6 +29,14 @@ class Inject(BaseModel):
 class ZoomUrl(BaseModel):
     url: str
     reset_seq: bool = False
+
+
+class GlossaryUpload(BaseModel):
+    text: str
+
+
+# How many speech hints each engine takes (the rest are left out; the uploaded glossary comes first).
+STT_TERM_LIMITS = {"assemblyai": 100, "google": 500}
 
 
 def build_engines(s: Settings):
@@ -101,6 +109,7 @@ def lan_ip() -> str:
 def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None) -> FastAPI:
     s = settings or Settings.from_env()
     stt, translator = build_engines(s)
+    eng = {"stt": stt}   # replaced when a glossary is uploaded; a listening session keeps the one it opened
     zoom = zoom or ZoomPoster(s.zoom_lang, s.zoom_max_chars)
     if s.zoom_cc_url:
         zoom.set_url(s.zoom_cc_url)
@@ -150,7 +159,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
     @app.websocket("/ws/audio")
     async def audio(ws: WebSocket):
         await ws.accept()
-        session = await stt.open()
+        session = await eng["stt"].open()
         state["audio_clients"] += 1
         sid = ws.query_params.get("sid", "")
         rec = recordings.attach(sid)
@@ -209,11 +218,72 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
                             media_type="text/plain; charset=utf-8")
         return FileResponse(path, filename=path.name, media_type="text/plain; charset=utf-8")
 
+    # ---- glossary: upload a file to config/glossary.local.yaml (this machine only, git-ignored) ----
+    def glossary_info(note: str = "") -> dict:
+        local = Path(s.glossary_local) if s.glossary_local else None
+        mine = Glossary.load(local) if local and local.exists() else Glossary()
+        limit = STT_TERM_LIMITS.get(s.stt_engine)
+        return {
+            "ok": True, "note": note,
+            "uploaded": {"exists": bool(local and local.exists()), "phrases": len(mine.phrases), "keep": len(mine.keep)},
+            "total": {"phrases": len(s.glossary.phrases), "keep": len(s.glossary.keep)},
+            "speech_limit": limit,
+            "speech_used": min(len(s.glossary.phrases), limit) if limit else len(s.glossary.phrases),
+            "listening": state["audio_clients"] > 0,
+        }
+
+    def reload_glossary() -> None:
+        base = [Path(s.glossary_base)] if s.glossary_base else []
+        s.glossary = Glossary.load(*([Path(s.glossary_local)] if s.glossary_local else []), *base)
+        eng["stt"], pipe.translator = build_engines(s)
+
+    @app.get("/api/glossary")
+    async def glossary_get():
+        return glossary_info()
+
+    @app.get("/api/glossary.yaml")
+    async def glossary_download():
+        p = Path(s.glossary_local) if s.glossary_local else None
+        if not p or not p.exists():
+            return Response("No glossary uploaded.", status_code=404, media_type="text/plain; charset=utf-8")
+        return FileResponse(p, filename="glossary.local.yaml", media_type="text/yaml; charset=utf-8")
+
+    @app.post("/api/glossary")
+    async def glossary_upload(body: GlossaryUpload):
+        if not s.glossary_local:
+            return {"ok": False, "error": "No place to keep a glossary on this server."}
+        try:
+            Glossary.parse(body.text)
+        except ValueError as e:
+            return {"ok": False, "error": str(e)}
+        p = Path(s.glossary_local)
+        if p.exists():  # one step back: the previous file is kept next to it (also git-ignored)
+            p.replace(p.with_name("glossary.prev.local.yaml"))
+        tmp = p.with_name("glossary.tmp.local.yaml")   # git-ignored name, even if left behind
+        tmp.write_text(body.text, encoding="utf-8")
+        tmp.replace(p)
+        try:
+            reload_glossary()
+        except Exception as e:  # an engine that cannot be rebuilt here: the file is saved, a restart loads it
+            log.exception("glossary reload")
+            return {"ok": False, "error": f"Saved, but the engines could not reload it ({e}). Restart the app to use it."}
+        live = state["audio_clients"] > 0
+        return glossary_info("Saved. Translation uses it now; speech recognition from the next Start listening."
+                             if live else "Saved. It is used from the next Start listening.")
+
+    @app.delete("/api/glossary")
+    async def glossary_remove():
+        p = Path(s.glossary_local) if s.glossary_local else None
+        if p and p.exists():
+            p.replace(p.with_name("glossary.prev.local.yaml"))
+        reload_glossary()
+        return glossary_info("Removed (kept as glossary.prev.local.yaml). The base list stays.")
+
     @app.get("/api/status")
     async def status():
         return {
-            "stt": stt.name,
-            "translate": translator.name,
+            "stt": eng["stt"].name,
+            "translate": pipe.translator.name,
             "audio_clients": state["audio_clients"],
             "audio_bytes": state["audio_bytes"],
             "display_clients": len(pipe.bus.clients),

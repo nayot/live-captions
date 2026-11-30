@@ -8,6 +8,10 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
+BASE_GLOSSARY = ROOT / "config/glossary.yaml"
+LOCAL_GLOSSARY = ROOT / "config/glossary.local.yaml"   # git-ignored; uploaded from the control page
+MAX_GLOSSARY_BYTES = 256 * 1024
+MAX_GLOSSARY_TERMS = 2000
 
 
 def _load_dotenv(path: Path) -> None:
@@ -29,6 +33,8 @@ class Glossary:
 
     @classmethod
     def load(cls, *paths: Path) -> "Glossary":
+        """Files in order of priority: the first file's phrases come first (engines cap the speech hints,
+        e.g. AssemblyAI at 100), so the event / uploaded glossary is passed before the base list."""
         g = cls()
         for p in paths:
             if p.exists():
@@ -37,6 +43,34 @@ class Glossary:
                 g.keep += [str(x) for x in d.get("keep") or []]
         g.phrases = list(dict.fromkeys(g.phrases))
         g.keep = sorted(set(g.keep), key=len, reverse=True)  # longest first for matching
+        return g
+
+    @classmethod
+    def parse(cls, text: str) -> "Glossary":
+        """An uploaded glossary file: YAML with `phrases:` and/or `keep:` lists of terms. Raises ValueError
+        with a message for the control page."""
+        if len(text.encode("utf-8")) > MAX_GLOSSARY_BYTES:
+            raise ValueError(f"The file is larger than {MAX_GLOSSARY_BYTES // 1024} KB.")
+        try:
+            d = yaml.safe_load(text)
+        except yaml.YAMLError as e:
+            raise ValueError(f"Not a valid YAML file: {str(e).splitlines()[0]}") from None
+        if not isinstance(d, dict) or not ({"phrases", "keep"} & set(d)):
+            raise ValueError("The file needs a `phrases:` list and/or a `keep:` list (see the example).")
+        unknown = set(d) - {"phrases", "keep"}
+        if unknown:
+            raise ValueError(f"Unknown section(s): {', '.join(sorted(map(str, unknown)))}. Use `phrases:` and `keep:`.")
+        g = cls()
+        for k in ("phrases", "keep"):
+            items = d.get(k) or []
+            if not isinstance(items, list):
+                raise ValueError(f"`{k}:` must be a list, one term per line starting with '- '.")
+            if len(items) > MAX_GLOSSARY_TERMS:
+                raise ValueError(f"`{k}:` has {len(items)} terms; at most {MAX_GLOSSARY_TERMS}.")
+            for x in items:
+                if not isinstance(x, (str, int, float)) or not str(x).strip() or len(str(x)) > 100:
+                    raise ValueError(f"`{k}:` has an empty, nested or too long (over 100 characters) entry: {str(x)[:40]!r}")
+            getattr(g, k).extend(dict.fromkeys(str(x).strip() for x in items))
         return g
 
 
@@ -63,6 +97,8 @@ class Settings:
     soniox_api_key: str = ""
     soniox_model: str = ""
     max_line_chars: int = 50
+    glossary_base: str = ""   # files the glossary is (re)loaded from; from_env sets them, tests use temp files
+    glossary_local: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -80,7 +116,9 @@ class Settings:
             zoom_cc_url=e("ZOOM_CC_URL", ""),
             transcript_dir=e("TRANSCRIPT_DIR", "transcripts"),
             record_dir=e("RECORD_DIR", "recordings"),
-            glossary=Glossary.load(ROOT / "config/glossary.yaml", ROOT / "config/glossary.local.yaml"),
+            glossary=Glossary.load(LOCAL_GLOSSARY, BASE_GLOSSARY),
+            glossary_base=str(BASE_GLOSSARY),
+            glossary_local=str(LOCAL_GLOSSARY),
             openrouter_api_key=e("OPENROUTER_API_KEY", ""),
             translate_model=e("TRANSLATE_MODEL", ""),
             assemblyai_api_key=e("ASSEMBLYAI_API_KEY", ""),
