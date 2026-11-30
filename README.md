@@ -32,6 +32,13 @@ Other useful settings: `SPEAKER_GENDER` (ครับ/ผม or ค่ะ/ดิ
 length), `HOST=0.0.0.0` (let other machines on the network open the display). Event terms that must stay in
 English go in `config/glossary.yaml`; private names in `config/glossary.local.yaml` (git-ignored).
 
+**Glossary for a class or event** (e.g. the DCI glossary): on the control page, **4. Glossary → Upload glossary
+file…** takes a YAML file with `phrases:` (speech-recognition hints) and `keep:` (stays in English in the
+translation). It is saved as `config/glossary.local.yaml` on that computer only, never in the repository; the
+previous one is kept as `config/glossary.prev.local.yaml`. Its terms come before the base list, because AssemblyAI
+takes only the first 100 phrases (the page says how many are left out). Translation uses a new upload at once,
+speech recognition from the next **Start listening**. Download and Remove are on the same page.
+
 ## Caption screen
 
 The control page builds the display link with your choices; the same link works on other machines on the

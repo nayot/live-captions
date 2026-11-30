@@ -70,6 +70,28 @@
   </section>
 
   <section>
+    <h2>4. Glossary</h2>
+    <div style="font-size:14px">Terms for this class or event (e.g. the DCI glossary): <b>phrases</b> help speech recognition,
+      <b>keep</b> terms stay in English in the translation. Upload a YAML file; it is kept on this computer only
+      (<code>config/glossary.local.yaml</code>, never in the repository) and comes before the base list.</div>
+    <div class="row">
+      <input type="file" id="gfile" accept=".yaml,.yml,text/yaml,text/plain" style="display:none">
+      <button class="primary" id="gup">Upload glossary file…</button>
+      <a href="/api/glossary.yaml" id="gdown" style="display:none">Download the current one</a>
+      <button id="gdel" style="display:none">Remove</button>
+    </div>
+    <div class="status" id="gstat" style="margin-top:8px">…</div>
+    <details style="font-size:13px;margin-top:6px"><summary>File format</summary>
+<pre style="margin:6px 0">phrases:        # said in class: helps speech recognition
+  - PUE
+  - hot aisle
+  - lock-out/tag-out
+keep:           # stays in English in the Thai captions
+  - PUE
+  - UPS</pre></details>
+  </section>
+
+  <section>
     <h2>Status</h2>
     <div class="status" id="status">…</div>
     <div class="row">
@@ -189,6 +211,35 @@ $('zset').onclick = async () => {
   poll();
 };
 $('zclear').onclick = async () => { await api('/api/zoom', 'DELETE'); poll(); };
+
+function glossaryShow(g, error) {
+  const el = $('gstat');
+  if (error) { el.className = 'status bad'; el.textContent = error; return; }
+  el.className = 'status';
+  const u = g.uploaded, t = g.total;
+  const lines = [u.exists ? `Uploaded glossary: ${u.phrases} phrases, ${u.keep} keep terms.` : 'No glossary uploaded: the base list only.',
+    `In use: ${t.phrases} phrases, ${t.keep} keep terms.`];
+  if (g.speech_limit && t.phrases > g.speech_limit)
+    lines.push(`This speech engine takes the first ${g.speech_limit} phrases: ${t.phrases - g.speech_limit} from the end of the list are left out.`);
+  if (g.note) lines.push(g.note);
+  el.textContent = lines.join('\n');
+  $('gdown').style.display = u.exists ? '' : 'none';
+  $('gdel').style.display = u.exists ? '' : 'none';
+}
+async function glossaryLoad() { try { glossaryShow(await api('/api/glossary', 'GET')); } catch (e) { glossaryShow(null, 'Could not read the glossary.'); } }
+$('gup').onclick = () => $('gfile').click();
+$('gfile').onchange = async () => {
+  const f = $('gfile').files[0];
+  $('gfile').value = '';
+  if (!f) return;
+  const r = await api('/api/glossary', 'POST', { text: await f.text() });
+  if (r.ok) glossaryShow(r); else glossaryShow(null, `${f.name}: ${r.error}`);
+};
+$('gdel').onclick = async () => {
+  if (!confirm('Remove the uploaded glossary? The base list stays.')) return;
+  glossaryShow(await api('/api/glossary', 'DELETE'));
+};
+glossaryLoad();
 $('ztest').onclick = async () => { await api('/api/zoom/test'); setTimeout(poll, 800); };
 
 function zoomBadge(z) {
