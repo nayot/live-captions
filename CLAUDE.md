@@ -79,3 +79,7 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
   at once, speech from the next Start. **Priority changed:** the local/uploaded glossary now comes **before** the base
   list, so the speech-hint cap (AssemblyAI 100) keeps the event's terms. Download and Remove too. Unit-tested
   (stub engines); **not yet tried on the captions laptop.** For the DCI glossary (kept out of this public repo).
+- 30.11.2026 — Display fix: the newest caption was sometimes cut off at the bottom (the caption area grew with its text
+  past the screen). Now the area stays on screen, older lines that do not fit are dropped, and a single line too
+  tall for the screen is drawn smaller (down to 40 %). Checked in headless Chromium at 1280×720 with long EN+TH
+  lines (sizes 1–2, 1–4 lines, header on/off, English off); short lines unchanged. **Not yet seen on the classroom screen.**
