@@ -83,7 +83,7 @@ function render() {
   const n = keepPrev ? keep : Math.max(0, keep - (live ? 1 : 0));
   (n ? finals.slice(-n) : []).forEach((f, i, a) => {
     const cls = i < a.length - 1 || live ? 'old' : '';
-    lines.append(showOrig ? cap(f.en, f.th, cls) : cap('', f.tr || f.src, cls));  // no translation: show what was said
+    lines.append(showOrig && f.tr ? cap(f.en, f.th, cls) : cap('', f.tr || f.src, cls));  // no translation (off or failed): show what was said
   });
   if (live) {                   // Thai always large, English small, whichever was spoken
     const en = live.lang === 'th' ? live.tr : live.src;
@@ -105,7 +105,7 @@ window.addEventListener('resize', render);
 document.addEventListener('fullscreenchange', render);
 if (document.fonts) document.fonts.ready.then(render);   // the Thai web font changes line heights once loaded
 function connect() {
-  const ws = new WebSocket(`ws://${location.host}/ws/events`);
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`);
   ws.onopen = () => document.getElementById('dot').classList.add('on');
   ws.onmessage = m => {
     const d = JSON.parse(m.data);

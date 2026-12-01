@@ -27,7 +27,7 @@ INTERIM_MIN_CHARS = 15
 
 
 class Broadcaster:
-    def __init__(self, history: int = 6) -> None:
+    def __init__(self, history: int = 50) -> None:  # late joiners (participant view) get recent lines
         self.clients: set[WebSocket] = set()
         self.history: deque[dict] = deque(maxlen=history)
 
@@ -57,6 +57,7 @@ class Pipeline:
         self.utterance = 0  # increments on every final result
         self.finals = 0
         self.errors = 0
+        self.translate_on = True  # off: captions in the spoken language only (no translation calls)
         self._finals_q: asyncio.Queue[tuple[int, str, str]] = asyncio.Queue()
         self._last_interim_tr = 0.0
         self._interim_task: asyncio.Task | None = None
@@ -92,7 +93,8 @@ class Pipeline:
                                  "lang": detect_lang(r.text)})
             now = time.monotonic()
             if (
-                len(r.text) >= INTERIM_MIN_CHARS
+                self.translate_on
+                and len(r.text) >= INTERIM_MIN_CHARS
                 and now - self._last_interim_tr >= INTERIM_TRANSLATE_EVERY_S
                 and not (self._interim_task and not self._interim_task.done())
             ):
@@ -114,7 +116,7 @@ class Pipeline:
         while True:
             uid, src, lang = await self._finals_q.get()
             try:
-                tr = await self.translator.translate(src, source=lang)
+                tr = await self.translator.translate(src, source=lang) if self.translate_on else ""
             except Exception as e:
                 self.errors += 1
                 log.warning("translate failed: %s", e)

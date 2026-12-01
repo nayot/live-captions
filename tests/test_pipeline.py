@@ -123,7 +123,9 @@ def test_lan_clients_get_display_only():
     app = mk(Settings.from_env())
     with TestClient(app, client=("10.0.0.9", 5000)) as c:
         assert c.get("/display").status_code == 200
+        assert c.get("/view").status_code == 200
         assert c.get("/").status_code == 403
+        assert c.post("/api/translate", json={"on": False}).status_code == 403
         assert c.get("/api/status").status_code == 403
         assert c.post("/api/zoom", json={"url": "https://x"}).status_code == 403
     with TestClient(app) as c:
@@ -190,3 +192,22 @@ def test_soniox_breaks_long_lines_at_word_boundaries():
     lines = asyncio.run(run())
     assert len(lines) > 1 and "".join(lines).replace(" ", "") == "อ่าก็เพราะว่าอะไรเพราะว่าไอ้ส่วนนั้นน่ะแก๊สแค่ตัวเดียวนี่แหละ"
     assert all(len(x) <= 30 + 11 for x in lines)   # 1.5 x 20, plus at most one more token
+
+
+def test_translation_can_be_turned_off():
+    app = create_app(settings())
+    with TestClient(app) as c:
+        assert c.get("/api/status").json()["translate_on"] is True
+        assert c.post("/api/translate", json={"on": False}).json()["translate_on"] is False
+        with c.websocket_connect("/ws/events") as ws:
+            c.post("/api/inject", json={"text": "Hello everyone"})
+            while (d := json.loads(ws.receive_text()))["type"] != "final":
+                pass
+        assert d["src"] == "Hello everyone" and d["tr"] == "" and d["th"] == ""
+        assert c.get("/api/status").json()["translate_on"] is False
+        c.post("/api/translate", json={"on": True})
+        with c.websocket_connect("/ws/events") as ws:
+            c.post("/api/inject", json={"text": "Good morning"})
+            while (d := json.loads(ws.receive_text()))["type"] != "final" or d["src"] != "Good morning":
+                pass
+        assert d["tr"]

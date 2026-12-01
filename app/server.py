@@ -26,6 +26,10 @@ class Inject(BaseModel):
     final: bool = True
 
 
+class TranslateOn(BaseModel):
+    on: bool
+
+
 class ZoomUrl(BaseModel):
     url: str
     reset_seq: bool = False
@@ -68,7 +72,7 @@ def build_engines(s: Settings):
     return stt, tr
 
 
-LAN_PATHS = ("/display", "/ws/events", "/static/")
+LAN_PATHS = ("/display", "/view", "/ws/events", "/static/")
 LOCAL_CLIENTS = {"127.0.0.1", "::1", "testclient"}
 
 
@@ -83,14 +87,14 @@ class LanDisplayOnly:
         if scope["type"] in ("http", "websocket"):
             client = (scope.get("client") or ("127.0.0.1",))[0]
             path = scope["path"]
-            if client not in LOCAL_CLIENTS and not (path == "/display" or path.startswith(LAN_PATHS)):
+            if client not in LOCAL_CLIENTS and not (path in ("/display", "/view") or path.startswith(LAN_PATHS)):
                 if scope["type"] == "websocket":
                     await send({"type": "websocket.close", "code": 1008})
                     return
                 await send({"type": "http.response.start", "status": 403,
                             "headers": [(b"content-type", b"text/plain; charset=utf-8")]})
                 await send({"type": "http.response.body",
-                            "body": b"Only /display is available from other machines."})
+                            "body": b"Only /display and /view are available from other machines."})
                 return
         await self.app(scope, receive, send)
 
@@ -138,6 +142,16 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
     @app.get("/display")
     async def display():
         return FileResponse(STATIC / "display.html")
+
+    @app.get("/view")
+    async def view():
+        """Participants' own caption page (phone/laptop): each picks Thai, English or both."""
+        return FileResponse(STATIC / "view.html")
+
+    @app.post("/api/translate")
+    async def set_translate(body: TranslateOn):
+        pipe.translate_on = body.on
+        return {"ok": True, "translate_on": pipe.translate_on}
 
     @app.get("/static/{name}")
     async def static(name: str):
@@ -284,6 +298,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
         return {
             "stt": eng["stt"].name,
             "translate": pipe.translator.name,
+            "translate_on": pipe.translate_on,
             "audio_clients": state["audio_clients"],
             "audio_bytes": state["audio_bytes"],
             "display_clients": len(pipe.bus.clients),

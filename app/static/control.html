@@ -45,6 +45,7 @@
       <div class="meter"><div id="lvl"></div></div>
       <span id="astat">idle</span>
       <span id="rec" class="bad" style="font-weight:600"></span>
+      <label><input type="checkbox" id="tron" checked> translate (untick: captions in the spoken language only)</label>
       <span id="tdl" style="display:none">transcript: <a href="/api/transcript.txt">.txt</a> · <a href="/api/transcript.srt">.srt</a></span>
     </div>
   </section>
@@ -112,6 +113,10 @@ keep:           # stays in English in the Thai captions
     <div class="row" id="lanrow" style="font-size:14px">
       <span id="lantext">Other machines: set <code>HOST=0.0.0.0</code> in <code>.env</code> and restart to share the display.</span>
       <button id="lancopy" style="display:none">Copy</button>
+    </div>
+    <div class="row" style="font-size:14px">
+      <span id="viewtext">Participants' own view (phone/laptop, each picks Thai, English or both): <a href="/view" target="_blank">/view</a></span>
+      <button id="viewcopy" style="display:none">Copy</button>
     </div>
     <div style="font-size:13px;color:#777;margin-top:6px">Drag the window to the second screen, then double-click it (or press F) for full screen.</div>
   </section>
@@ -276,7 +281,12 @@ function showLan() {
   $('lantext').querySelector('a').href = url;
   $('lantext').querySelector('a').textContent = url;
   $('lancopy').style.display = '';
+  const v = lanBase + '/view';
+  $('viewtext').innerHTML = "Participants' own view (phone/laptop, each picks Thai, English or both): <a target=\"_blank\"></a>";
+  $('viewtext').querySelector('a').href = v; $('viewtext').querySelector('a').textContent = v;
+  $('viewcopy').style.display = '';
 }
+$('viewcopy').onclick = () => navigator.clipboard.writeText(lanBase + '/view');
 $('lancopy').onclick = () => navigator.clipboard.writeText(lanBase + displayUrl());
 $('itext').onkeydown = e => {
   if (e.key === 'Enter' && e.target.value.trim()) { api('/api/inject', 'POST', { text: e.target.value }); e.target.value = ''; }
@@ -286,9 +296,10 @@ async function poll() {
   try {
     const s = await api('/api/status', 'GET');
     if ((s.lan_base || '') !== lanBase) { lanBase = s.lan_base || ''; showLan(); }
+    if (document.activeElement !== $('tron')) $('tron').checked = s.translate_on !== false;
     const z = s.zoom;
     $('status').innerHTML =
-      `engines: speech=${s.stt}  translate=${s.translate}\n` +
+      `engines: speech=${s.stt}  translate=${s.translate_on === false ? '<span class="bad">OFF</span>' : s.translate}\n` +
       `audio clients: ${s.audio_clients}  received: ${(s.audio_bytes / 32000).toFixed(0)} s of audio\n` +
       `display pages: ${s.display_clients}  lines: ${s.finals}  translate errors: ${s.translate_errors}\n` +
       `zoom: ${z.enabled ? '<span class="ok">connected</span>' : '<span class="bad">not connected</span>'}` +
@@ -302,9 +313,11 @@ async function poll() {
 }
 setInterval(poll, 1500); poll();
 
+$('tron').onchange = async () => { await api('/api/translate', 'POST', { on: $('tron').checked }); poll(); };
+
 let interimId = -1;
 function feed() {
-  const ev = new WebSocket(`ws://${location.host}/ws/events`);
+  const ev = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`);
   ev.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.type === 'interim' || d.type === 'final_src') {
