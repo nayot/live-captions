@@ -56,6 +56,17 @@ and an `.srt` subtitle file timed to the recording, so the WAV plays back with c
 has download links for the current session. A running log of all lines also goes to `transcripts/`.
 Both folders are git-ignored.
 
+## Participants' own view and the internet link
+
+`/view` is a caption page for each participant's phone or laptop: they pick Thai, English or both, and the
+text size. On the room network it works like the display link. For people outside the room (e.g. Zoom
+attendees), press **Start internet link** on the control page: it starts a Cloudflare quick tunnel and shows
+a public `https://….trycloudflare.com/view` address (new on each start, no Cloudflare account needed).
+Internet visitors get the caption pages only; the control page, audio and settings answer 403.
+Needs `cloudflared`: `brew install cloudflared` (Mac) or `winget install --id Cloudflare.cloudflared` (Windows).
+
+The control page can also turn translation off: captions then show what was said, in the spoken language.
+
 ## Windows
 
 1. Install [Google Chrome](https://www.google.com/chrome/) and [Git](https://git-scm.com/download/win)

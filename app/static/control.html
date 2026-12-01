@@ -64,6 +64,18 @@
   </section>
 
   <section>
+    <h2>Internet link (participants outside the room)</h2>
+    <div style="font-size:14px">Gives the participants' caption page a public address (Cloudflare tunnel), e.g. for
+      Zoom attendees. Visitors get the captions only, never this control page. The address changes each time it is started.</div>
+    <div class="row">
+      <button class="primary" id="tunon">Start internet link</button>
+      <button id="tunoff" style="display:none">Stop</button>
+      <span id="tuntext" style="font-size:14px"></span>
+      <button id="tuncopy" style="display:none">Copy</button>
+    </div>
+  </section>
+
+  <section>
     <h2>3. Type a line (test / manual fallback)</h2>
     <div class="row">
       <input type="text" id="itext" placeholder="Type English or Thai and press Enter">
@@ -296,6 +308,7 @@ async function poll() {
   try {
     const s = await api('/api/status', 'GET');
     if ((s.lan_base || '') !== lanBase) { lanBase = s.lan_base || ''; showLan(); }
+    if (!$('tunon').disabled) showTunnel(s.tunnel);
     if (document.activeElement !== $('tron')) $('tron').checked = s.translate_on !== false;
     const z = s.zoom;
     $('status').innerHTML =
@@ -314,6 +327,25 @@ async function poll() {
 setInterval(poll, 1500); poll();
 
 $('tron').onchange = async () => { await api('/api/translate', 'POST', { on: $('tron').checked }); poll(); };
+
+let tunUrl = '';
+function showTunnel(t) {
+  t = t || {};
+  const url = t.running && t.url ? t.url + '/view' : '';
+  $('tunon').style.display = t.running ? 'none' : '';
+  $('tunoff').style.display = t.running ? '' : 'none';
+  $('tuncopy').style.display = url ? '' : 'none';
+  if (url === tunUrl && !t.error && (url || !t.running)) { if (!url) $('tuntext').textContent = ''; return; }
+  tunUrl = url;
+  if (url) { $('tuntext').innerHTML = '<a target="_blank"></a>'; $('tuntext').firstChild.href = url; $('tuntext').firstChild.textContent = url; }
+  else { $('tuntext').className = t.error ? 'bad' : ''; $('tuntext').textContent = t.error || (t.running ? 'starting…' : ''); }
+}
+$('tunon').onclick = async () => {
+  $('tunon').disabled = true; $('tuntext').className = ''; $('tuntext').textContent = 'starting… (a few seconds)';
+  try { showTunnel(await api('/api/tunnel', 'POST', { on: true })); } finally { $('tunon').disabled = false; }
+};
+$('tunoff').onclick = async () => showTunnel(await api('/api/tunnel', 'POST', { on: false }));
+$('tuncopy').onclick = () => navigator.clipboard.writeText(tunUrl);
 
 let interimId = -1;
 function feed() {

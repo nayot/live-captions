@@ -15,6 +15,7 @@ from .engines.stub import StubStt, StubTranslator
 from .engines.base import SttResult
 from .pipeline import Pipeline
 from .recorder import Recordings
+from .tunnel import Tunnel
 from .zoom import ZoomPoster
 
 log = logging.getLogger("live_captions")
@@ -26,7 +27,7 @@ class Inject(BaseModel):
     final: bool = True
 
 
-class TranslateOn(BaseModel):
+class Switch(BaseModel):
     on: bool
 
 
@@ -74,6 +75,9 @@ def build_engines(s: Settings):
 
 LAN_PATHS = ("/display", "/view", "/ws/events", "/static/")
 LOCAL_CLIENTS = {"127.0.0.1", "::1", "testclient"}
+# Requests through the Cloudflare tunnel (or any proxy) arrive from 127.0.0.1 but carry these headers:
+# they are internet visitors and must get the caption pages only.
+PROXY_HEADERS = {b"cf-connecting-ip", b"cf-ray", b"x-forwarded-for", b"forwarded"}
 
 
 class LanDisplayOnly:
@@ -86,8 +90,9 @@ class LanDisplayOnly:
     async def __call__(self, scope, receive, send):
         if scope["type"] in ("http", "websocket"):
             client = (scope.get("client") or ("127.0.0.1",))[0]
+            proxied = any(k.lower() in PROXY_HEADERS for k, _ in scope.get("headers") or [])
             path = scope["path"]
-            if client not in LOCAL_CLIENTS and not (path in ("/display", "/view") or path.startswith(LAN_PATHS)):
+            if (client not in LOCAL_CLIENTS or proxied) and not (path in ("/display", "/view") or path.startswith(LAN_PATHS)):
                 if scope["type"] == "websocket":
                     await send({"type": "websocket.close", "code": 1008})
                     return
@@ -121,6 +126,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
     state = {"audio_clients": 0, "audio_bytes": 0}
     recordings = Recordings(s.record_dir)
     pipe.position, pipe.on_line = recordings.position, recordings.add_line
+    tunnel = Tunnel(s.port)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -128,6 +134,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
         try:
             yield
         finally:
+            await tunnel.stop()
             recordings.close_all()  # server shutdown: finalise any recording still open
             await zoom.stop()
 
@@ -149,9 +156,15 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
         return FileResponse(STATIC / "view.html")
 
     @app.post("/api/translate")
-    async def set_translate(body: TranslateOn):
+    async def set_translate(body: Switch):
         pipe.translate_on = body.on
         return {"ok": True, "translate_on": pipe.translate_on}
+
+    @app.post("/api/tunnel")
+    async def set_tunnel(body: Switch):
+        """Internet link for participants outside the room (Cloudflare quick tunnel); on/off."""
+        await (tunnel.start() if body.on else tunnel.stop())
+        return {"ok": not tunnel.error, **tunnel.status()}
 
     @app.get("/static/{name}")
     async def static(name: str):
@@ -299,6 +312,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
             "stt": eng["stt"].name,
             "translate": pipe.translator.name,
             "translate_on": pipe.translate_on,
+            "tunnel": tunnel.status(),
             "audio_clients": state["audio_clients"],
             "audio_bytes": state["audio_bytes"],
             "display_clients": len(pipe.bus.clients),

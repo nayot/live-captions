@@ -211,3 +211,17 @@ def test_translation_can_be_turned_off():
             while (d := json.loads(ws.receive_text()))["type"] != "final" or d["src"] != "Good morning":
                 pass
         assert d["tr"]
+
+
+def test_tunnel_visitors_get_captions_only():
+    """Through the Cloudflare tunnel requests come from 127.0.0.1 with Cloudflare headers: treat as internet."""
+    app = create_app(settings())
+    cf = {"cf-connecting-ip": "203.0.113.7", "cf-ray": "abc"}
+    with TestClient(app) as c:
+        assert c.get("/view", headers=cf).status_code == 200
+        assert c.get("/display", headers=cf).status_code == 200
+        assert c.get("/", headers=cf).status_code == 403
+        assert c.get("/api/status", headers=cf).status_code == 403
+        assert c.post("/api/tunnel", json={"on": False}, headers=cf).status_code == 403
+        assert c.post("/api/inject", json={"text": "x"}, headers={"x-forwarded-for": "1.2.3.4"}).status_code == 403
+        assert c.get("/", headers={}).status_code == 200
