@@ -78,8 +78,9 @@ function render() {
   lines.replaceChildren();
   // Show the line being spoken only once its large line has text (no "…" placeholder while translating);
   // until then the previous lines stay on screen.
-  const big = !interim ? '' : !showOrig ? interim.tr : interim.lang === 'th' ? interim.src : interim.tr;
-  const live = showDraft && big ? interim : null;
+  // Translation off: no draft to wait for, so the words are written live as they are heard.
+  const big = !interim ? '' : interim.notr ? interim.src : !showOrig ? interim.tr : interim.lang === 'th' ? interim.src : interim.tr;
+  const live = (showDraft || (interim && interim.notr)) && big ? interim : null;
   const n = keepPrev ? keep : Math.max(0, keep - (live ? 1 : 0));
   (n ? finals.slice(-n) : []).forEach((f, i, a) => {
     const cls = i < a.length - 1 || live ? 'old' : '';
@@ -87,7 +88,7 @@ function render() {
   });
   if (live) {                   // Thai always large, English small, whichever was spoken
     const en = live.lang === 'th' ? live.tr : live.src;
-    lines.append(showOrig ? cap(en, big, 'interim') : cap('', big, 'interim'));
+    lines.append(showOrig && !live.notr ? cap(en, big, 'interim') : cap('', big, 'interim'));
   }
   fit();
 }
@@ -111,7 +112,7 @@ function connect() {
     const d = JSON.parse(m.data);
     if (d.type === 'interim' || d.type === 'final_src') {
       const same = interim && interim.id === d.id && interim.lang === d.lang;
-      interim = { id: d.id, lang: d.lang, src: d.src, tr: same ? interim.tr : '' };
+      interim = { id: d.id, lang: d.lang, src: d.src, tr: same ? interim.tr : '', notr: d.translate === false };
     }
     else if (d.type === 'interim_tr') { if (interim && interim.id === d.id && interim.lang === d.lang) interim.tr = d.tr; }
     else if (d.type === 'final') { finals.push({ en: d.en, th: d.th, src: d.src, tr: d.tr }); if (finals.length > 20) finals.shift();

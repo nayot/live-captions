@@ -86,11 +86,13 @@ class Pipeline:
             self.utterance += 1
             self._last_interim_tr = 0.0
             lang = detect_lang(r.text)
-            await self.bus.send({"type": "final_src", "id": uid, "src": r.text, "lang": lang})
+            await self.bus.send({"type": "final_src", "id": uid, "src": r.text, "lang": lang,
+                                 "translate": self.translate_on})
             await self._finals_q.put((uid, r.text, lang))
         else:
+            # translate=False: pages write the words live as they are heard (nothing to wait for)
             await self.bus.send({"type": "interim", "id": self.utterance, "src": r.text,
-                                 "lang": detect_lang(r.text)})
+                                 "lang": detect_lang(r.text), "translate": self.translate_on})
             now = time.monotonic()
             if (
                 self.translate_on

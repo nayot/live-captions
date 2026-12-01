@@ -34,6 +34,7 @@
   .line { padding:10px 0; border-bottom:1px solid var(--line); }
   .main { font-size:calc(22px * var(--scale)); line-height:1.45; }
   .sub { font-size:calc(17px * var(--scale)); line-height:1.4; color:var(--muted); margin-top:2px; }
+  .live .main { opacity:.75; }
   .empty { color:var(--muted); text-align:center; padding:40px 0; font-size:16px; }
   #jump { position:fixed; left:50%; transform:translateX(-50%); bottom:max(16px, env(safe-area-inset-bottom)); display:none;
           font:inherit; font-size:15px; background:var(--red); color:#fff; border:0; border-radius:20px; padding:8px 16px;
@@ -52,6 +53,7 @@
 </header>
 <main id="scroller">
   <div id="lines"><div class="empty" id="empty">รอคำบรรยาย… · Waiting for captions…</div></div>
+  <div id="livebox" style="max-width:900px;margin:-24px auto 0;padding:0 16px 24px"></div>
 </main>
 <button id="jump">↓ ล่าสุด · Latest</button>
 <script>
@@ -113,15 +115,31 @@ $('smaller').onclick = () => { const s = atBottom(); setScale(scale - 0.15); if 
 $('bigger').onclick = () => { const s = atBottom(); setScale(scale + 0.15); if (s) toBottom(); };
 setScale(scale); setLang(lang);
 
+// Translation off: the sentence being spoken is written live under the finished lines.
+let live = null;   // {id, src}
+function showLive() {
+  const stick = atBottom();
+  const box = $('livebox'); box.replaceChildren();
+  if (live && live.src) {
+    if (!finals.length) $('lines').replaceChildren();
+    const d = document.createElement('div'); d.className = 'line live';
+    const m = document.createElement('div'); m.className = 'main'; m.textContent = live.src; d.append(m); box.append(d);
+  }
+  if (stick) toBottom();
+}
 const seen = new Set();
 function connect() {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`);
   ws.onopen = () => $('dot').classList.add('on');
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
+    if (d.type === 'interim' || d.type === 'final_src') {
+      live = d.translate === false ? { id: d.id, src: d.src } : null; showLive(); return;
+    }
     if (d.type !== 'final' || seen.has(d.id + '|' + d.src)) return;   // reconnects replay recent lines
     seen.add(d.id + '|' + d.src);
-    add(d);
+    if (live && live.id <= d.id) live = null;
+    add(d); showLive();
   };
   ws.onclose = () => { $('dot').classList.remove('on'); setTimeout(connect, 1500); };
   const ping = setInterval(() => ws.readyState === 1 ? ws.send('ping') : clearInterval(ping), 20000);
