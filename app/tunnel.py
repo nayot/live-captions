@@ -59,7 +59,7 @@ class Tunnel:
             line = raw.decode("utf-8", "replace")
             if not self.url and (m := URL_RE.search(line)):
                 self.url = m.group(0)
-                log.warning("Internet link ready: %s/view", self.url)
+                log.info("Internet link ready: %s/view", self.url)
             elif " ERR " in line and not self.url:
                 self.error = line.strip()[-200:]
 

@@ -1,5 +1,6 @@
 """Run: uv run python -m app   (serves on http://localhost:PORT, default 8765)"""
 import logging
+import os
 
 import uvicorn
 
@@ -8,7 +9,9 @@ from .server import create_app, lan_ip
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # Quiet terminal: only problems are printed (warnings and errors). LOG_LEVEL=INFO shows every request too.
+    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "WARNING").upper(),
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     s = Settings.from_env()
     # Default localhost only. HOST=0.0.0.0 lets other machines open /display (control stays local;
     # the microphone also needs localhost or HTTPS).
