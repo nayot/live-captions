@@ -19,9 +19,9 @@ Live English ↔ Thai captions: room audio → speech-to-text → translation �
 ## Layout
 
 ```
-app/            FastAPI server: websocket audio in, broadcaster, Zoom poster
+app/            FastAPI server: websocket audio in, broadcaster, Zoom poster, tunnel.py (Cloudflare quick tunnel)
 app/engines/    base.py (interfaces, detect_lang), stub.py, assemblyai.py (STT, English only), soniox.py (STT, EN+TH), openrouter.py (translation), google.py (both)
-app/static/     control.html (/), display.html (/display); bar overlay later
+app/static/     control.html (/), display.html (/display, room screen), view.html (/view, participants' own page)
 config/         glossary.yaml, settings
 scripts/        zoom_probe.py (one-off caption API test)
 ```
@@ -64,8 +64,11 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
 - 24.11.2026 (branch `dev`) — Two-way: each line's language is detected from its script (Thai letters → th);
   English → Thai, Thai → English. Display keeps Thai large / English small; Zoom still gets the Thai line.
   AssemblyAI streaming can't do Thai (tested: rejects `th`, garbles Thai), so **Soniox** (`STT_ENGINE=soniox`,
-  `stt-rt-v6`, USD 0.12/h, EN+TH in one stream) was added. TH→EN translation tested live; **Soniox not yet
-  tested live** (no key yet). Thai token spacing from Soniox is unverified.
+  `stt-rt-v6`, USD 0.12/h, EN+TH in one stream) was added. TH→EN translation tested live. Soniox since used live
+  on the MacBook (works; long lines split at ~50 characters, `MAX_LINE_CHARS`). Merged into `main`.
+- 24–27.11.2026 — Subtitle style by default: finished lines only, never rewritten; translation prompt treats lines
+  as pieces of continuous speech (context: last 4 lines with their translations). English on the display ~70% of
+  the Thai size. `?orig=0` shows the translation only.
 - 28.11.2026 — Audio recording: one WAV per Start…Stop in `recordings/` (`RECORD_DIR`, git-ignored; ~115 MB/h).
   Reconnects with the same browser session id append to the same file; header rewritten every 2 s, so a killed
   server still leaves a playable file (tested: Ctrl-C and SIGKILL). REC timer on the control page.
@@ -83,3 +86,17 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
   past the screen). Now the area stays on screen, older lines that do not fit are dropped, and a single line too
   tall for the screen is drawn smaller (down to 40 %). Checked in headless Chromium at 1280×720 with long EN+TH
   lines (sizes 1–2, 1–4 lines, header on/off, English off); short lines unchanged. **Not yet seen on the classroom screen.**
+- 01.12.2026 (MacBook, merged to `main`) — **Translate on/off** tick box on the control page (`/api/translate`; off =
+  captions in the spoken language, no translation calls; resets to on at restart). **Participants' page `/view`**:
+  phone/laptop, each picks Thai / English / Both, Live or finished lines, text size (remembered per device); open
+  to other machines like `/display`. **Live style** (`?live=1` on the display, Live button on `/view`): original
+  written as heard, translation as a changing draft; independent of translate on/off. Zoom still gets finished
+  lines only (Nayot decided not to send live captions to Zoom). **Internet link**: control page → Start internet
+  link runs a Cloudflare quick tunnel (`cloudflared`, no account; new `https://….trycloudflare.com` address each
+  start). Requests with Cloudflare/proxy headers are treated as remote, so internet visitors get `/view`,
+  `/display` and the caption feed only (tested through a live tunnel: control/API/audio → 403). `cloudflared` is
+  installed on the MacBook (brew); Windows: `winget install --id Cloudflare.cloudflared`. Terminal prints only
+  warnings/errors (`LOG_LEVEL=INFO` for the request log).
+  **Open:** in Nayot's browser the `/view` page over the tunnel loaded but its live connection stayed grey (Chrome
+  on the same Mac received captions fine) — probably that browser or an extension blocking the websocket. A
+  plain-HTTP fallback for the caption feed was offered, not built. `/view` not yet tried by real participants.
