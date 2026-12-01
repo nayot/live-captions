@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
   /* Participants' own caption page: phone or laptop, each person picks the language(s) to read.
-     Options: ?lang=th|en|both preselects the language; the choice and text size are remembered per device. */
+     Options: ?lang=th|en|both preselects the language, ?live=1|0 the live style; the choice and text size are remembered per device. */
   :root { --gold:#FFCE00; --red:#7A1020; --bg:#ffffff; --fg:#1b1b1b; --muted:#6b6b6b; --line:#ececec; --chip:#f1f1f1; --scale:1; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#111; --fg:#f2f2f2; --muted:#a0a0a0; --line:#262626; --chip:#222; }
@@ -47,6 +47,9 @@
     <div class="title"><span class="dot" id="dot"></span>คำบรรยายสด · Live captions</div>
     <div class="seg" role="group" aria-label="Language">
       <button data-lang="th">ไทย</button><button data-lang="en">English</button><button data-lang="both">Both</button>
+    </div>
+    <div class="seg" role="group" aria-label="Style">
+      <button id="livebtn" title="Live: words appear as they are heard; the translation is a changing draft">Live</button>
     </div>
     <div class="size"><button id="smaller" aria-label="Smaller text">A−</button><button id="bigger" aria-label="Bigger text">A+</button></div>
   </div>
@@ -103,10 +106,10 @@ $('jump').onclick = toBottom;
 function setLang(l) {
   lang = l; store.set('lang', l);
   document.documentElement.lang = l === 'en' ? 'en' : 'th';
-  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
+  document.querySelectorAll('.seg button[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === l)));
   renderAll();
 }
-document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setLang(b.dataset.lang));
+document.querySelectorAll('.seg button[data-lang]').forEach(b => b.onclick = () => { setLang(b.dataset.lang); showLive(); });
 function setScale(s) {
   scale = Math.min(2.5, Math.max(0.7, s)); store.set('scale', String(scale));
   document.documentElement.style.setProperty('--scale', String(scale));
@@ -115,18 +118,35 @@ $('smaller').onclick = () => { const s = atBottom(); setScale(scale - 0.15); if 
 $('bigger').onclick = () => { const s = atBottom(); setScale(scale + 0.15); if (s) toBottom(); };
 setScale(scale); setLang(lang);
 
-// Translation off: the sentence being spoken is written live under the finished lines.
-let live = null;   // {id, src}
+// Live style: the sentence being spoken is written under the finished lines as it is heard; its translation
+// shows as a draft that changes. Translation off: only the original exists. Off: finished lines only.
+let liveStyle = ['0', '1'].includes(q.get('live')) ? q.get('live') === '1' : store.get('live') === '1';
+let live = null;   // {id, lang, src, tr, notr}
+function liveTexts(l) {
+  if (l.notr) return [l.src, ''];
+  if (lang === 'both') return [l.src, l.tr];
+  const want = lang === 'th' ? (l.lang === 'th' ? l.src : l.tr) : (l.lang === 'en' ? l.src : l.tr);
+  return [want, ''];   // a translation not drafted yet: nothing rather than the other language
+}
 function showLive() {
   const stick = atBottom();
   const box = $('livebox'); box.replaceChildren();
-  if (live && live.src) {
+  const [main, sub] = liveStyle && live ? liveTexts(live) : ['', ''];
+  if (main) {
     if (!finals.length) $('lines').replaceChildren();
     const d = document.createElement('div'); d.className = 'line live';
-    const m = document.createElement('div'); m.className = 'main'; m.textContent = live.src; d.append(m); box.append(d);
+    const m = document.createElement('div'); m.className = 'main'; m.textContent = main; d.append(m);
+    if (sub) { const s = document.createElement('div'); s.className = 'sub'; s.textContent = sub; d.append(s); }
+    box.append(d);
   }
   if (stick) toBottom();
 }
+function setLive(on) {
+  liveStyle = on; store.set('live', on ? '1' : '0');
+  $('livebtn').setAttribute('aria-pressed', String(on));
+  showLive();
+}
+$('livebtn').onclick = () => setLive(!liveStyle);
 const seen = new Set();
 function connect() {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/events`);
@@ -134,7 +154,13 @@ function connect() {
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
     if (d.type === 'interim' || d.type === 'final_src') {
-      live = d.translate === false ? { id: d.id, src: d.src } : null; showLive(); return;
+      const same = live && live.id === d.id && live.lang === d.lang;
+      live = { id: d.id, lang: d.lang, src: d.src, tr: same ? live.tr : '', notr: d.translate === false };
+      showLive(); return;
+    }
+    if (d.type === 'interim_tr') {
+      if (live && live.id === d.id && live.lang === d.lang) { live.tr = d.tr; showLive(); }
+      return;
     }
     if (d.type !== 'final' || seen.has(d.id + '|' + d.src)) return;   // reconnects replay recent lines
     seen.add(d.id + '|' + d.src);
@@ -144,6 +170,7 @@ function connect() {
   ws.onclose = () => { $('dot').classList.remove('on'); setTimeout(connect, 1500); };
   const ping = setInterval(() => ws.readyState === 1 ? ws.send('ping') : clearInterval(ping), 20000);
 }
+setLive(liveStyle);
 connect();
 </script>
 </body>

@@ -119,7 +119,7 @@ keep:           # stays in English in the Thai captions
       <input type="color" id="dfgc" value="#ffffff" style="display:none">
       <label><input type="checkbox" id="dheader" checked> show header</label>
       <label><input type="checkbox" id="dorig" checked> show original (untick: translation only)</label>
-      <label><input type="checkbox" id="ddraft"> show draft while speaking (changes as it is heard)</label>
+      <label><input type="checkbox" id="ddraft"> live: write the words as they are heard (translation as a changing draft)</label>
       <a href="/display" target="_blank" id="dtab">or open as a tab ↗</a>
     </div>
     <div class="row" id="lanrow" style="font-size:14px">
@@ -276,7 +276,7 @@ function displayUrl() {
   const bg = $('dbg').value === 'custom' ? $('dbgc').value.slice(1) : $('dbg').value;
   return `/display?size=${$('dsize').value}&lines=${$('dlines').value}&align=${$('dalign').value}` +
          `&prev=${$('dprev').checked ? 1 : 0}&bg=${bg}&header=${$('dheader').checked ? 1 : 0}` +
-         ($('dorig').checked ? '' : '&orig=0') + ($('ddraft').checked ? '&draft=1' : '') +
+         ($('dorig').checked ? '' : '&orig=0') + ($('ddraft').checked ? '&live=1' : '') +
          ($('dfg').value === 'auto' ? '' : `&fg=${$('dfg').value === 'custom' ? $('dfgc').value.slice(1) : $('dfg').value}`);
 }
 ['dsize', 'dlines', 'dalign', 'dprev', 'dbg', 'dbgc', 'dfg', 'dfgc', 'dheader', 'dorig', 'ddraft'].forEach(id => $(id).onchange = $(id).oninput = () => {

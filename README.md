@@ -44,7 +44,8 @@ speech recognition from the next **Start listening**. Download and Remove are on
 The control page builds the display link with your choices; the same link works on other machines on the
 network (they get the display only). Options: text size, number of lines, alignment, background
 (black/green/blue/custom, for chroma key), text colour, header on/off, show the original or the translation
-only, and the changing draft while speaking (off by default: lines appear once, finished).
+only, and the **live** style (off by default: lines appear once, finished). Live writes the original as it is
+heard and the translation as a changing draft, whether translation is on or off.
 
 ## Recording
 
@@ -58,8 +59,8 @@ Both folders are git-ignored.
 
 ## Participants' own view and the internet link
 
-`/view` is a caption page for each participant's phone or laptop: they pick Thai, English or both, and the
-text size. On the room network it works like the display link. For people outside the room (e.g. Zoom
+`/view` is a caption page for each participant's phone or laptop: they pick Thai, English or both, live or
+finished lines, and the text size. On the room network it works like the display link. For people outside the room (e.g. Zoom
 attendees), press **Start internet link** on the control page: it starts a Cloudflare quick tunnel and shows
 a public `https://….trycloudflare.com/view` address (new on each start, no Cloudflare account needed).
 Internet visitors get the caption pages only; the control page, audio and settings answer 403.
