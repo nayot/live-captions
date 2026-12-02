@@ -117,3 +117,8 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
 - 02.12.2026 — **v1.0.0**: first numbered release (was 0.1.0). `CHANGELOG.md`, version on the control page header,
   `/api/status` and at start-up; control page footer: version · © 2026 Nayot Kurukitkoson · MIT License (his
   request; same holder as `LICENSE`). Tag `v1.0.0`. Versioning rules above.
+- 02.12.2026 — **v1.1.0**: control page defaults for the classroom screen (Nayot): live, original only, 4 lines, no
+  header, previous line kept; window button now "Open caption window"; the "open as a tab" link carries the options
+  from the start. A USB input is chosen by default (label says USB or ends in Chrome's `(vid:pid)`); a hand-picked
+  input is kept; re-listed on plug-in while not listening. Bare `/display` unchanged. **Not yet tried with the
+  real USB mixer.**

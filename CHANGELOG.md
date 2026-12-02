@@ -3,6 +3,14 @@
 Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH. The version is set once, in
 `pyproject.toml`; the control page header and `/api/status` show it. Newest first.
 
+## 1.1.0 — 2026-12-02
+
+- Control page defaults for the classroom screen: live, original only (translation stays for `/view`), 4 lines,
+  no header, previous line kept. The window button is now "Open caption window", and "open as a tab" carries the
+  chosen options from the start. A bare `/display` link without options is unchanged.
+- Audio input: a USB input (mixer, USB microphone) is chosen by default when one is plugged in, also when it is
+  plugged in after the page opened (while not listening). An input chosen by hand is kept.
+
 ## 1.0.0 — 2026-12-02
 
 First numbered release: everything built from 20.11 to 02.12.2026 (before this the project stayed at 0.1.0).

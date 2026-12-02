@@ -108,18 +108,18 @@ keep:           # stays in English in the Thai captions
     <h2>Status</h2>
     <div class="status" id="status">…</div>
     <div class="row">
-      <button class="primary" id="dwin">Open EN + TH window</button>
+      <button class="primary" id="dwin">Open caption window</button>
       <label>text size <select id="dsize" style="width:auto"><option>0.8</option><option selected>1</option><option>1.2</option><option>1.5</option></select></label>
-      <label>lines <select id="dlines" style="width:auto"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label>lines <select id="dlines" style="width:auto"><option>1</option><option>2</option><option>3</option><option selected>4</option></select></label>
       <label>align <select id="dalign" style="width:auto"><option value="left">left</option><option value="center" selected>centre</option><option value="right">right</option></select></label>
       <label><input type="checkbox" id="dprev" checked> keep previous line while a new one is spoken</label>
       <label>background <select id="dbg" style="width:auto"><option value="black">black</option><option value="green">green</option><option value="blue">blue</option><option value="custom">custom…</option></select></label>
       <input type="color" id="dbgc" value="#333333" style="display:none">
       <label>text colour <select id="dfg" style="width:auto"><option value="auto">auto</option><option value="white">white</option><option value="yellow">yellow</option><option value="black">black</option><option value="custom">custom…</option></select></label>
       <input type="color" id="dfgc" value="#ffffff" style="display:none">
-      <label><input type="checkbox" id="dheader" checked> show header</label>
-      <label>show <select id="dshow" style="width:auto"><option value="both" selected>original + translation</option><option value="tr">translation only</option><option value="orig">original only (no translation on this screen)</option></select></label>
-      <label><input type="checkbox" id="ddraft"> live: write the words as they are heard (translation as a changing draft)</label>
+      <label><input type="checkbox" id="dheader"> show header</label>
+      <label>show <select id="dshow" style="width:auto"><option value="orig" selected>original only (no translation on this screen)</option><option value="both">original + translation</option><option value="tr">translation only</option></select></label>
+      <label><input type="checkbox" id="ddraft" checked> live: write the words as they are heard (translation as a changing draft)</label>
       <a href="/display" target="_blank" id="dtab">or open as a tab ↗</a>
     </div>
     <div class="row" id="lanrow" style="font-size:14px">
@@ -169,11 +169,23 @@ class Pcm16 extends AudioWorkletProcessor {
 }
 registerProcessor('pcm16', Pcm16);`;
 
+// A USB input (mixer, USB microphone) is chosen by default when one is plugged in: its label says USB, or ends in
+// the vendor:product id Chrome adds to USB devices, e.g. "UMC202HD (1397:0507)". An input picked by hand is kept.
+const isUsb = d => /\busb\b/i.test(d.label) || /\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i.test(d.label);
+let devPicked = false;
+$('dev').onchange = () => { devPicked = true; };
 async function listDevices() {
   try { (await navigator.mediaDevices.getUserMedia({ audio: true })).getTracks().forEach(t => t.stop()); } catch (e) {}
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
-  $('dev').innerHTML = devs.map(d => `<option value="${d.deviceId}">${d.label || 'Input ' + d.deviceId.slice(0, 6)}</option>`).join('');
+  const keep = $('dev').value;
+  $('dev').replaceChildren(...devs.map(d => new Option(d.label || 'Input ' + d.deviceId.slice(0, 6), d.deviceId)));
+  // "default" / "communications" are Chrome's aliases for another entry: prefer the real device
+  const usb = devs.find(d => isUsb(d) && !['default', 'communications'].includes(d.deviceId)) || devs.find(isUsb);
+  if (devPicked && devs.some(d => d.deviceId === keep)) $('dev').value = keep;
+  else if (usb) $('dev').value = usb.deviceId;
 }
+// Plugged in or out while not listening: list again (a USB input that appears becomes the choice)
+navigator.mediaDevices.addEventListener('devicechange', () => { if (!$('start').disabled) listDevices(); });
 
 async function start() {
   recSid = Date.now().toString(36);
@@ -373,6 +385,7 @@ function feed() {
 }
 feed();
 listDevices();
+$('dtab').href = displayUrl();
 </script>
 </body>
 </html>

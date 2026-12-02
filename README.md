@@ -44,8 +44,14 @@ speech recognition from the next **Start listening**. Download and Remove are on
 The control page builds the display link with your choices; the same link works on other machines on the
 network (they get the display only). Options: text size, number of lines, alignment, background
 (black/green/blue/custom, for chroma key), text colour, header on/off, show original + translation, the translation
-only or the original only, and the **live** style (off by default: lines appear once, finished). Live writes the original as it is
-heard and the translation as a changing draft, whether translation is on or off.
+only or the original only, and the **live** style (otherwise lines appear once, finished). Live writes the original as
+it is heard and the translation as a changing draft, whether translation is on or off.
+
+Defaults are set for the classroom screen: **live, original only, 4 lines, no header, previous line kept**, while
+participants read translations on `/view`. A bare `/display` link without options still shows both languages.
+
+**Audio input:** a USB input (mixer, USB microphone) is chosen by default when one is plugged in; one plugged in
+while not listening is picked up. Choosing another input by hand keeps that choice.
 
 ## Recording
 
