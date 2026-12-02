@@ -1,0 +1,24 @@
+# Changelog
+
+Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH. The version is set once, in
+`pyproject.toml`; the control page header and `/api/status` show it. Newest first.
+
+## 1.0.0 — 2026-12-02
+
+First numbered release: everything built from 20.11 to 02.12.2026 (before this the project stayed at 0.1.0).
+
+- **Captions both ways:** each line's language is detected from its script; English is translated to Thai and
+  Thai to English. Speech engines: Soniox (English + Thai), AssemblyAI (English), Google; translation:
+  OpenRouter chat model or Google. Stub engines for tests without cloud keys.
+- **Zoom closed captions** through Zoom's caption API (finished lines, in order, token never logged).
+- **Room screen** (`/display`): text size, lines, alignment, previous line, background and text colour (chroma key),
+  header on/off, show original + translation / translation only / original only (`?tr=0`), live style (words
+  written as heard). The newest line always stays on screen.
+- **Participants' page** (`/view`) for phones and laptops: Thai, English or both, live or finished lines, text size.
+- **Internet link:** a Cloudflare quick tunnel from the control page; internet visitors get the caption pages only.
+- **Translation on/off** switch on the control page.
+- **Glossary upload** for a class or event (kept on that computer only), speech hints and terms kept in English.
+- **Recording and transcripts:** a WAV per listening session, with `.txt` and `.srt` transcripts timed to it.
+- Starters for macOS/Linux (`run.sh`) and Windows (`run.bat`); quiet terminal (`LOG_LEVEL=INFO` for more).
+- The app version is shown in the control page header, in `/api/status` and when the server starts; the control
+  page footer shows the version and © 2026 Nayot Kurukitkoson (MIT License).

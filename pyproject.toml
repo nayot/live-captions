@@ -1,6 +1,6 @@
 [project]
 name = "live-captions"
-version = "0.1.0"
+version = "1.0.0"
 description = "Live English to Thai captions: Zoom caption API + second-screen display"
 readme = "README.md"
 license = "MIT"

@@ -10,6 +10,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
+from . import __version__
 from .config import Glossary, Settings
 from .engines.stub import StubStt, StubTranslator
 from .engines.base import SttResult
@@ -309,6 +310,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
     @app.get("/api/status")
     async def status():
         return {
+            "version": __version__,
             "stt": eng["stt"].name,
             "translate": pipe.translator.name,
             "translate_on": pipe.translate_on,

@@ -33,7 +33,7 @@
 </style>
 </head>
 <body>
-<header><h1>Live Captions · Control</h1></header>
+<header><h1>Live Captions · Control <span id="ver" style="font-size:.55em;font-weight:400;opacity:.7"></span></h1></header>
 <main>
   <section>
     <h2>1. Audio input</h2>
@@ -139,6 +139,7 @@ keep:           # stays in English in the Thai captions
     <div id="feed"></div>
   </section>
 </main>
+<footer style="text-align:center;font-size:13px;color:#777;padding:12px 0 20px">Live Captions <span id="fver"></span> · © 2026 Nayot Kurukitkoson · MIT License</footer>
 
 <script>
 const $ = id => document.getElementById(id);
@@ -307,6 +308,7 @@ $('itext').onkeydown = e => {
 async function poll() {
   try {
     const s = await api('/api/status', 'GET');
+    $('ver').textContent = $('fver').textContent = s.version ? 'v' + s.version : '';
     if ((s.lan_base || '') !== lanBase) { lanBase = s.lan_base || ''; showLan(); }
     if (!$('tunon').disabled) showTunnel(s.tunnel);
     if (document.activeElement !== $('tron')) $('tron').checked = s.translate_on !== false;

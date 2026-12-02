@@ -225,3 +225,18 @@ def test_tunnel_visitors_get_captions_only():
         assert c.post("/api/tunnel", json={"on": False}, headers=cf).status_code == 403
         assert c.post("/api/inject", json={"text": "x"}, headers={"x-forwarded-for": "1.2.3.4"}).status_code == 403
         assert c.get("/", headers={}).status_code == 200
+
+
+def test_one_version_everywhere():
+    """pyproject.toml sets the version; the app reports it and CHANGELOG.md's newest entry is that version."""
+    import re
+    import tomllib
+    from pathlib import Path
+    from app import __version__
+    root = Path(__file__).resolve().parent.parent
+    v = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    assert re.fullmatch(r"\d+\.\d+\.\d+", v) and __version__ == v
+    newest = re.search(r"^## \[?(\d+\.\d+\.\d+)\]? ", (root / "CHANGELOG.md").read_text(encoding="utf-8"), re.M)
+    assert newest and newest.group(1) == v
+    with TestClient(create_app(settings())) as c:
+        assert c.get("/api/status").json()["version"] == v

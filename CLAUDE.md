@@ -36,6 +36,14 @@ uv run pytest -q                # tests (stub engines + mocked Zoom endpoint)
 uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeting's caption URL
 ```
 
+## Versions
+
+- Semantic versioning, set **only** in `pyproject.toml` (`uv.lock` follows; run `uv lock` after a bump). The app reads
+  it (`app/__init__.py`) and shows it on the control page, in `/api/status` and at start-up.
+- Each release: bump the version (PATCH fix, MINOR new feature or option, MAJOR a change that breaks how it is used),
+  add the entry at the top of `CHANGELOG.md`, and tag the merged commit `vX.Y.Z`. `test_one_version_everywhere`
+  checks that pyproject, the app and the newest CHANGELOG entry agree.
+
 ## Status
 
 - 20.11.2026 — repo created; plan written.
@@ -106,3 +114,6 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
   soon as they are heard (`final_src`), not after the translation; header reads คำบรรยายสด · Live captions. The
   "show original" tick box became a three-way **show** list (`?orig=0` unchanged). Checked in headless Chromium
   with made-up events; **not yet seen on the classroom screen.**
+- 02.12.2026 — **v1.0.0**: first numbered release (was 0.1.0). `CHANGELOG.md`, version on the control page header,
+  `/api/status` and at start-up; control page footer: version · © 2026 Nayot Kurukitkoson · MIT License (his
+  request; same holder as `LICENSE`). Tag `v1.0.0`. Versioning rules above.
