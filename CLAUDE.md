@@ -100,3 +100,9 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
   **Open:** in Nayot's browser the `/view` page over the tunnel loaded but its live connection stayed grey (Chrome
   on the same Mac received captions fine) — probably that browser or an extension blocking the websocket. A
   plain-HTTP fallback for the caption feed was offered, not built. `/view` not yet tried by real participants.
+- 02.12.2026 — Room screen **original only** (`/display?tr=0`; control page → show → original only): the display
+  shows what was said, never the translation, while translation stays on for `/view` (e.g. translations for
+  participants over the internet link, live captions without translation in the classroom). Finished lines show as
+  soon as they are heard (`final_src`), not after the translation; header reads คำบรรยายสด · Live captions. The
+  "show original" tick box became a three-way **show** list (`?orig=0` unchanged). Checked in headless Chromium
+  with made-up events; **not yet seen on the classroom screen.**

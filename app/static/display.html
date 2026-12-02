@@ -9,7 +9,8 @@
   /* Second-screen display (double-click or F = full screen). Options: ?en=0 hides English, ?lines=3 Thai lines kept, ?size=1.2 scales text, ?align=left|center|right,
      ?prev=0 hides finished lines while a new one is spoken (lines then counts the live line too),
      ?bg=black|green|blue|<hex> background colour, ?fg=auto|white|yellow|black|<hex> Thai text colour, ?orig=0 shows only the translation (Thai for English speech,
-     English for Thai speech), ?header=0 hides the top bar and label */
+     English for Thai speech), ?tr=0 shows only what was said, never the translation (for the room screen while
+     participants read translations on /view), ?header=0 hides the top bar and label */
   :root { --grey:#4A4A4A; --gold:#FFCE00; --red:#7A1020; --scale:1; --align:center; --bg:#111; --fg:#fff; --fg-en:#9a9a9a; --fg-interim:#ddd; }
   html, body { height:100%; margin:0; }
   body { background:var(--bg); color:var(--fg); font-family: Sarabun, "Noto Sans Thai", "Leelawadee UI", Tahoma, sans-serif;
@@ -35,7 +36,7 @@
 <body>
 <div class="top"></div>
 <div class="label">
-  <span><span class="dot" id="dot"></span>คำบรรยายแปลภาษาไทยอัตโนมัติ · Automatic Thai captions</span>
+  <span><span class="dot" id="dot"></span><span id="title">คำบรรยายแปลภาษาไทยอัตโนมัติ · Automatic Thai captions</span></span>
   <span class="live">LIVE</span>
 </div>
 <div id="lines"></div>
@@ -43,6 +44,10 @@
 const q = new URLSearchParams(location.search);
 const showEn = q.get('en') !== '0';
 const showOrig = q.get('orig') !== '0';
+// Original only (?tr=0): this screen shows what was said, as if translation were off, while translation stays on
+// for the participants' pages. A finished line shows as soon as it is heard, without waiting for its translation.
+const noTr = q.get('tr') === '0';
+if (noTr) document.getElementById('title').textContent = 'คำบรรยายสด · Live captions';
 // Live style (?live=1): the original is written as it is heard and the translation shows as a changing draft.
 // Default: finished lines only, never rewritten. (?draft=1 is the old name.)
 const liveStyle = q.get('live') === '1' || q.get('draft') === '1';
@@ -66,7 +71,7 @@ const FG = { white: '#ffffff', yellow: '#ffe14d', black: '#111111' };
 const fg = FG[q.get('fg')] || (/^[0-9a-f]{6}$/i.test(q.get('fg') || '') ? '#' + q.get('fg') : '');
 if (fg) { document.documentElement.style.setProperty('--fg', fg); document.documentElement.style.setProperty('--fg-interim', fg); }
 const lines = document.getElementById('lines');
-const finals = [];          // {en, th}
+const finals = [];          // {en, th, src, tr} (original only: {key, src})
 let interim = null;         // {id, lang, src, tr}: what is being said now, and its draft translation
 
 function cap(en, th, cls) {
@@ -113,9 +118,16 @@ function connect() {
   ws.onopen = () => document.getElementById('dot').classList.add('on');
   ws.onmessage = m => {
     const d = JSON.parse(m.data);
-    if (d.type === 'interim' || d.type === 'final_src') {
+    if (noTr && (d.type === 'final_src' || d.type === 'final')) {
+      // final_src comes first; the same line comes again as final once translated (and as final in the replay
+      // a page gets on connecting): show it once
+      const key = d.id + '|' + d.src;
+      if (!finals.some(f => f.key === key)) { finals.push({ key, src: d.src }); if (finals.length > 20) finals.shift(); }
+      if (interim && interim.id <= d.id) interim = null;
+    }
+    else if (d.type === 'interim' || d.type === 'final_src') {
       const same = interim && interim.id === d.id && interim.lang === d.lang;
-      interim = { id: d.id, lang: d.lang, src: d.src, tr: same ? interim.tr : '', notr: d.translate === false };
+      interim = { id: d.id, lang: d.lang, src: d.src, tr: same ? interim.tr : '', notr: noTr || d.translate === false };
     }
     else if (d.type === 'interim_tr') { if (interim && interim.id === d.id && interim.lang === d.lang) interim.tr = d.tr; }
     else if (d.type === 'final') { finals.push({ en: d.en, th: d.th, src: d.src, tr: d.tr }); if (finals.length > 20) finals.shift();
