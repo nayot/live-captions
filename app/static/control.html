@@ -129,6 +129,7 @@ keep:           # stays in English in the Thai captions
     <div class="row" style="font-size:14px">
       <span id="viewtext">Participants' own view (phone/laptop, each picks Thai, English or both): <a href="/view" target="_blank">/view</a></span>
       <button id="viewcopy" style="display:none">Copy</button>
+      <button class="primary" id="joinwin">📱 Show students' link (big, with QR code)</button>
     </div>
     <div style="font-size:13px;color:#777;margin-top:6px">Drag the window to the second screen, then double-click it (or press F) for full screen.</div>
   </section>
@@ -311,6 +312,7 @@ function showLan() {
   $('viewtext').querySelector('a').href = v; $('viewtext').querySelector('a').textContent = v;
   $('viewcopy').style.display = '';
 }
+$('joinwin').onclick = () => window.open('/join', 'captions-join', 'popup,width=1280,height=720');
 $('viewcopy').onclick = () => navigator.clipboard.writeText(lanBase + '/view');
 $('lancopy').onclick = () => navigator.clipboard.writeText(lanBase + displayUrl());
 $('itext').onkeydown = e => {
@@ -331,7 +333,7 @@ async function poll() {
       `display pages: ${s.display_clients}  lines: ${s.finals}  translate errors: ${s.translate_errors}\n` +
       `zoom: ${z.enabled ? '<span class="ok">connected</span>' : '<span class="bad">not connected</span>'}` +
       `  sent: ${z.posted}  next seq: ${z.seq}  last HTTP: ${z.last_status ?? '-'} ${z.last_error || ''}` +
-      (s.recording && s.recording.enabled ? `\nrecording: ${s.recording.recording ? s.recording.file : 'off (starts with Start listening)'}` : '\nrecording: disabled (RECORD_DIR empty)');
+      (s.recording && s.recording.enabled ? (s.recording.audio === false ? '\nrecording: audio off (RECORD_AUDIO=0); transcripts are saved' : `\nrecording: ${s.recording.recording ? s.recording.file : 'off (starts with Start listening)'}`) : '\nrecording: disabled (RECORD_DIR empty)');
     const r = s.recording || {};
     $('tdl').style.display = r.transcript_lines ? '' : 'none';
     $('rec').textContent = r.recording ? `● REC ${Math.floor(r.seconds / 60)}:${String(r.seconds % 60).padStart(2, '0')}` : '';

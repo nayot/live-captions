@@ -7,6 +7,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+import segno
+from fastapi import Query
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
@@ -125,7 +127,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
         zoom.set_url(s.zoom_cc_url)
     pipe = Pipeline(translator, zoom, s.transcript_dir)
     state = {"audio_clients": 0, "audio_bytes": 0}
-    recordings = Recordings(s.record_dir)
+    recordings = Recordings(s.record_dir, s.record_audio)
     pipe.position, pipe.on_line = recordings.position, recordings.add_line
     tunnel = Tunnel(s.port)
 
@@ -155,6 +157,19 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
     async def view():
         """Participants' own caption page (phone/laptop): each picks Thai, English or both."""
         return FileResponse(STATIC / "view.html")
+
+    @app.get("/join")
+    async def join():
+        """The students' link, big, with a QR code, for the room screen (this machine only)."""
+        return FileResponse(STATIC / "join.html")
+
+    @app.get("/api/qr")
+    async def qr(text: str = Query(..., max_length=300)):
+        """A QR code (SVG) for a caption-page link. This machine only, like every /api path."""
+        if not text.startswith(("http://", "https://")):
+            return Response(status_code=400)
+        svg = segno.make(text, error="m").svg_inline(scale=10, border=2, dark="#000", light="#fff")
+        return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/translate")
     async def set_translate(body: Switch):

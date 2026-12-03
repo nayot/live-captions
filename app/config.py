@@ -88,6 +88,7 @@ class Settings:
     transcript_dir: str
     glossary: Glossary
     record_dir: str = ""  # from_env defaults to "recordings"
+    record_audio: bool = True  # RECORD_AUDIO=0: no WAV; the .txt/.srt transcripts are still saved in record_dir
     openrouter_api_key: str = ""
     translate_model: str = ""
     assemblyai_api_key: str = ""
@@ -116,6 +117,7 @@ class Settings:
             zoom_cc_url=e("ZOOM_CC_URL", ""),
             transcript_dir=e("TRANSCRIPT_DIR", "transcripts"),
             record_dir=e("RECORD_DIR", "recordings"),
+            record_audio=e("RECORD_AUDIO", "1").strip().lower() not in ("0", "off", "false", "no"),
             glossary=Glossary.load(LOCAL_GLOSSARY, BASE_GLOSSARY),
             glossary_base=str(BASE_GLOSSARY),
             glossary_local=str(LOCAL_GLOSSARY),

@@ -83,6 +83,25 @@ def _srt_time(t: float) -> str:
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
 
 
+class AudioClock:
+    """Stands in for a WavRecorder when audio recording is off (RECORD_AUDIO=0): counts the audio received, so the
+    .srt transcript stays timed to the listening session, but writes no sound file."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._data = 0
+
+    @property
+    def seconds(self) -> float:
+        return self._data / (SAMPLE_RATE * SAMPLE_WIDTH * CHANNELS)
+
+    def write(self, pcm: bytes) -> None:
+        self._data += len(pcm)
+
+    def close(self) -> None:
+        pass
+
+
 class SessionText:
     """Transcript of one listening session, saved next to its recording as .txt (readable) and .srt
     (subtitles timed to the WAV). Each line is appended and flushed as it is finalised."""
@@ -113,8 +132,9 @@ class SessionText:
 class Recordings:
     """Keeps one recorder per browser listening session; a reconnect with the same id appends."""
 
-    def __init__(self, directory: str) -> None:
+    def __init__(self, directory: str, audio: bool = True) -> None:
         self.dir = Path(directory) if directory else None
+        self.audio = audio                 # False (RECORD_AUDIO=0): transcripts only, no WAV
         self._open: dict[str, WavRecorder] = {}
         self._clients: dict[str, int] = {}
         self._names: dict[str, Path] = {}
@@ -127,7 +147,7 @@ class Recordings:
     def enabled(self) -> bool:
         return self.dir is not None
 
-    def attach(self, session_id: str) -> WavRecorder | None:
+    def attach(self, session_id: str) -> WavRecorder | AudioClock | None:
         if not self.dir:
             return None
         sid = re.sub(r"[^A-Za-z0-9_-]", "", session_id)[:40] or "anon"
@@ -136,20 +156,20 @@ class Recordings:
             self.dir.mkdir(parents=True, exist_ok=True)
             path = self._names.get(sid) or self._new_path()
             self._names[sid] = path
-            rec = WavRecorder(path)
+            rec = WavRecorder(path) if self.audio else AudioClock(path)
             self._open[sid] = rec
             if sid not in self._text:
                 self._text[sid] = SessionText(path)
             self.last_text = self._text[sid]
-            log.info("Recording to %s", path)
+            log.info("Recording to %s", path if self.audio else path.with_suffix(".txt"))
         self._clients[sid] = self._clients.get(sid, 0) + 1
         self._current = sid
         return rec
 
     def _new_path(self) -> Path:
-        stem = f"recording-{datetime.now():%Y%m%d-%H%M%S}"
+        stem = f"{'recording' if self.audio else 'transcript'}-{datetime.now():%Y%m%d-%H%M%S}"
         path, n = self.dir / f"{stem}.wav", 2
-        while path.exists() or path in self._names.values():
+        while path.exists() or path.with_suffix(".txt").exists() or path in self._names.values():
             path, n = self.dir / f"{stem}-{n}.wav", n + 1
         return path
 
@@ -192,6 +212,7 @@ class Recordings:
 
     def status(self) -> dict:
         recs = list(self._open.values())
-        return {"enabled": self.enabled, "recording": bool(recs),
+        on = bool(recs) and self.audio
+        return {"enabled": self.enabled, "audio": self.audio, "recording": on,
                 "transcript_lines": self.last_text.lines if self.last_text else 0,
-                "file": recs[-1].path.name if recs else "", "seconds": round(recs[-1].seconds) if recs else 0}
+                "file": recs[-1].path.name if on else "", "seconds": round(recs[-1].seconds) if on else 0}

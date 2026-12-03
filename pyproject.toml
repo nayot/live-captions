@@ -1,6 +1,6 @@
 [project]
 name = "live-captions"
-version = "1.1.0"
+version = "1.2.0"
 description = "Live English to Thai captions: Zoom caption API + second-screen display"
 readme = "README.md"
 license = "MIT"
@@ -11,6 +11,7 @@ dependencies = [
     "httpx>=0.27",
     "pyyaml>=6.0",
     "websockets>=13",
+    "segno>=1.6.6",
 ]
 
 [project.optional-dependencies]

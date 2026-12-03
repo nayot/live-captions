@@ -57,7 +57,8 @@ while not listening is picked up. Choosing another input by hand keeps that choi
 
 Each **Start listening** records the room audio to `recordings/recording-YYYYMMDD-HHMMSS.wav` until **Stop**
 or until the server shuts down; a short network drop continues the same file. The file stays playable even if
-the server is killed. About 115 MB per hour (16 kHz mono). Set `RECORD_DIR=` (empty) in `.env` to turn it off.
+the server is killed. About 115 MB per hour (16 kHz mono). Set `RECORD_AUDIO=0` in `.env` to stop recording
+the sound but keep the transcripts below; `RECORD_DIR=` (empty) turns off both.
 Next to each recording, the text is saved as it is spoken: a readable `.txt` (time of day, English and Thai)
 and an `.srt` subtitle file timed to the recording, so the WAV plays back with captions. The control page
 has download links for the current session. A running log of all lines also goes to `transcripts/`.
@@ -71,6 +72,9 @@ attendees), press **Start internet link** on the control page: it starts a Cloud
 a public `https://….trycloudflare.com/view` address (new on each start, no Cloudflare account needed).
 Internet visitors get the caption pages only; the control page, audio and settings answer 403.
 Needs `cloudflared`: `brew install cloudflared` (Mac) or `winget install --id Cloudflare.cloudflared` (Windows).
+
+**📱 Show students' link** on the control page opens the link with a QR code in big type for the room screen
+(Full screen button), using the internet link when it runs.
 
 The control page can also turn translation off: captions then show what was said, in the spoken language.
 To keep translation for participants but not on the room screen, leave translation on and set the display's

@@ -240,3 +240,17 @@ def test_one_version_everywhere():
     assert newest and newest.group(1) == v
     with TestClient(create_app(settings())) as c:
         assert c.get("/api/status").json()["version"] == v
+
+
+def test_students_link_page_and_qr_stay_local():
+    """/join and its QR code are for this machine (the room screen); other machines and internet visitors get 403."""
+    app = create_app(settings())
+    with TestClient(app) as c:
+        assert c.get("/join").status_code == 200 and "Live captions on your phone" in c.get("/join").text
+        r = c.get("/api/qr", params={"text": "https://example-words.trycloudflare.com/view"})
+        assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and "<svg" in r.text
+        assert c.get("/api/qr", params={"text": "javascript:alert(1)"}).status_code == 400
+        assert c.get("/api/qr", params={"text": "https://x.invalid/" + "a" * 400}).status_code == 422
+        assert c.get("/join", headers={"cf-connecting-ip": "203.0.113.5"}).status_code == 403
+    with TestClient(create_app(settings()), client=("10.0.0.9", 5000)) as c:
+        assert c.get("/join").status_code == 403 and c.get("/api/qr", params={"text": "https://a.invalid"}).status_code == 403

@@ -3,6 +3,16 @@
 Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH. The version is set once, in
 `pyproject.toml`; the control page header and `/api/status` show it. Newest first.
 
+## 1.2.0 — 2026-12-04
+
+- **Students' link screen** (`/join`): the control page button **📱 Show students' link** opens a window with a QR code
+  and the address of the participants' page in big type, and a **Full screen** button (or double-click / F). It
+  shows the internet link while it runs, else the room-network link, and says what to do when there is neither.
+  This machine only, like the control page. New dependency: `segno` (pure-Python QR codes).
+- **`RECORD_AUDIO=0`** in `.env` stops recording the sound; the `.txt` / `.srt` transcripts are still saved in
+  `RECORD_DIR` (named `transcript-…`, the `.srt` still timed to the session). On by default. `RECORD_DIR=` (empty)
+  still turns off both.
+
 ## 1.1.0 — 2026-12-02
 
 - Control page defaults for the classroom screen: live, original only (translation stays for `/view`), 4 lines,

@@ -84,3 +84,33 @@ def test_transcript_saved_per_session(tmp_path):
     assert "EN: Our goal is Net Zero by 2050." in txt and "TH: สวัสดีครับ" in txt
     assert srt.startswith("1\n00:00:0") and "\n2\n" in srt
     assert sorted(p.suffix for p in rec_dir.iterdir()) == [".srt", ".txt", ".wav"]
+
+
+def test_audio_off_keeps_transcripts(tmp_path):
+    """RECORD_AUDIO=0: no WAV, but the .txt/.srt transcripts are saved, the .srt still timed to the session."""
+    rec_dir = tmp_path / "rec"
+    app = create_app(settings(record_dir=str(rec_dir), record_audio=False))
+    with TestClient(app) as client:
+        with client.websocket_connect("/ws/audio?sid=t1") as ws:
+            for _ in range(30):
+                ws.send_bytes(PCM)                      # 3 s of audio
+            client.post("/api/inject", json={"text": "Good morning everyone.", "final": True})
+            for _ in range(10):
+                st = client.get("/api/status").json()["recording"]
+                if st["transcript_lines"] == 1:
+                    break
+                import time; time.sleep(0.2)
+            assert (st["enabled"], st["audio"], st["recording"], st["file"]) == (True, False, False, "")
+            ws.close(1000)
+        assert "EN: Good morning everyone." in client.get("/api/transcript.txt").text
+    assert sorted(p.suffix for p in rec_dir.iterdir()) == [".srt", ".txt"]
+    assert all(p.name.startswith("transcript-") for p in rec_dir.iterdir())
+
+
+def test_record_audio_setting(monkeypatch):
+    import app.config as cfg
+    from app.config import Settings
+    monkeypatch.setattr(cfg, "_load_dotenv", lambda path: None)   # never this laptop's own .env
+    for v, want in [("", True), ("1", True), ("0", False), ("off", False), ("No", False)]:
+        monkeypatch.setenv("RECORD_AUDIO", v) if v else monkeypatch.delenv("RECORD_AUDIO", raising=False)
+        assert Settings.from_env().record_audio is want, v
