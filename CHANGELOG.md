@@ -3,6 +3,12 @@
 Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH. The version is set once, in
 `pyproject.toml`; the control page header and `/api/status` show it. Newest first.
 
+## 1.3.1 — 2026-12-04
+
+- **Fix:** the QR code on the students' link screen was cut off, so phones could not scan it, whenever its box was
+  smaller than the picture's fixed 370 px (screens about 720 px high or less, small windows). The code now scales to
+  its box and has the standard white margin of 4 modules. Checked with a QR reader at six screen sizes, 390×844 to 1920×1080.
+
 ## 1.3.0 — 2026-12-04
 
 - **Background server:** `./run.sh start | stop | status` (Mac, Linux) and `run.bat start | stop | status` (Windows).

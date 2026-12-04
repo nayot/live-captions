@@ -249,6 +249,8 @@ def test_students_link_page_and_qr_stay_local():
         assert c.get("/join").status_code == 200 and "Live captions on your phone" in c.get("/join").text
         r = c.get("/api/qr", params={"text": "https://example-words.trycloudflare.com/view"})
         assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml") and "<svg" in r.text
+        tag = r.text[:r.text.index(">")]
+        assert "viewBox=" in tag and "width=" not in tag, "the QR code must scale to its box, never be cropped"
         assert c.get("/api/qr", params={"text": "javascript:alert(1)"}).status_code == 400
         assert c.get("/api/qr", params={"text": "https://x.invalid/" + "a" * 400}).status_code == 422
         assert c.get("/join", headers={"cf-connecting-ip": "203.0.113.5"}).status_code == 403

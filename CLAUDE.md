@@ -129,3 +129,5 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
   log `captions.log`, control page opened in Chrome; `caffeinate -w` on macOS; Windows stop = `taskkill /T /F`).
   `run.sh start/stop/status` tested on Linux here; **`run.bat` not run on Windows, and the Mac `open`/`caffeinate`
   parts not run on a Mac yet.**
+- 04.12.2026 — **v1.3.1**: QR code on `/join` was cropped (fixed 370 px SVG, no viewBox) and unscannable on smaller
+  screens; now `omitsize=True` (viewBox, scales) and a 4-module quiet zone. Decoded with OpenCV at 6 sizes. Nayot found it.

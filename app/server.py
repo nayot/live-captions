@@ -168,7 +168,7 @@ def create_app(settings: Settings | None = None, zoom: ZoomPoster | None = None)
         """A QR code (SVG) for a caption-page link. This machine only, like every /api path."""
         if not text.startswith(("http://", "https://")):
             return Response(status_code=400)
-        svg = segno.make(text, error="m").svg_inline(scale=10, border=2, dark="#000", light="#fff")
+        svg = segno.make(text, error="m").svg_inline(border=4, omitsize=True, dark="#000", light="#fff")   # viewBox: scales to the box; 4-module quiet zone
         return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
     @app.post("/api/translate")
