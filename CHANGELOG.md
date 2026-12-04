@@ -3,6 +3,15 @@
 Versions follow [semantic versioning](https://semver.org/): MAJOR.MINOR.PATCH. The version is set once, in
 `pyproject.toml`; the control page header and `/api/status` show it. Newest first.
 
+## 1.3.0 — 2026-12-04
+
+- **Background server:** `./run.sh start | stop | status` (Mac, Linux) and `run.bat start | stop | status` (Windows).
+  `start` runs the server without a window (messages in `captions.log`), waits until it answers and opens the control
+  page in Chrome (else the default browser); on a Mac it keeps the computer awake while the server runs. `stop` saves
+  the recording and transcript (Mac, Linux); on Windows it ends the server at once (transcript complete, recording
+  playable up to its last 2 seconds). `./run.sh` / `run.bat` with no word work as
+  before.
+
 ## 1.2.0 — 2026-12-04
 
 - **Students' link screen** (`/join`): the control page button **📱 Show students' link** opens a window with a QR code

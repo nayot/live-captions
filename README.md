@@ -15,6 +15,11 @@ See [PLAN.md](PLAN.md) for background.
 `run.sh` creates `.env` from `.env.example` on first run, checks the port is free, prints which page to open
 and starts the server (the same as `uv run python -m app`). On Windows, double-click `run.bat` instead.
 
+**In the background:** `./run.sh start` (Windows: `run.bat start`) starts the server without keeping a window open
+and opens the control page in Chrome; `stop` stops it and `status` says whether it runs. Messages go to
+`captions.log`. On a Mac the computer is kept awake while it runs (closing the lid can still sleep it). On Windows,
+`stop` ends the server at once: the transcript is complete and the recording plays up to its last 2 seconds.
+
 Open http://localhost:8765 (control page: pick the audio input, start, optionally paste the Zoom caption
 URL) and http://localhost:8765/display on the caption screen. With the default stub engines you can type
 lines to test the whole path without any cloud account.

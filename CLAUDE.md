@@ -125,3 +125,7 @@ uv run python scripts/zoom_probe.py   # Phase 1: post test lines to a live meeti
 - 04.12.2026 — **v1.2.0**: students' link screen `/join` (QR code + address in big type, full screen; internet link
   first, else room network; local only; QR from `/api/qr` with `segno`, a new dependency). `RECORD_AUDIO=0` keeps
   transcripts but writes no WAV (`AudioClock` keeps the .srt timing). **Not yet tried on the classroom screen.**
+- 04.12.2026 — **v1.3.0**: `run.sh` / `run.bat` `start | stop | status` (background server, PID in `.server.pid`,
+  log `captions.log`, control page opened in Chrome; `caffeinate -w` on macOS; Windows stop = `taskkill /T /F`).
+  `run.sh start/stop/status` tested on Linux here; **`run.bat` not run on Windows, and the Mac `open`/`caffeinate`
+  parts not run on a Mac yet.**
